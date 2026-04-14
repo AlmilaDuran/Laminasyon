@@ -1,175 +1,167 @@
-# 🏭 Endüstriyel Robot Görü ve Konveyör Takip Sistemi
+# Endüstriyel Robot Görü ve Konveyör Takip Sistemi
 
-## 📌 Genel Bakış
+Gerçek Zamanlı Ürün Tespiti ve Robot Senkronizasyonu
 
-Bu proje, konveyör üzerinde hareket eden ürünlerin kamera ile tespit edilerek, encoder verisi kullanılarak mesafe bazlı tetikleme yapan ve endüstriyel robot ile senkron çalışan gerçek zamanlı bir otomasyon sistemidir.
+Bu proje, konveyör bant üzerinde hareket eden ürünlerin kamera ile tespit edilerek, encoder tabanlı mesafe kontrolü sayesinde endüstriyel robotun hassas ve senkronize bir şekilde tetiklenmesini sağlayan kapsamlı bir otomasyon sistemidir.
 
-Sistem, görüntü işleme (OpenCV) ile ürün tipini (siyah / sarı) belirler ve robotu doğru zamanda tetikleyerek üretim hattında güvenilir ve kararlı bir çalışma sağlar.
+Sistem, OpenCV tabanlı görüntü işleme, multi-thread mimari, state machine kontrolü ve SQLite veritabanı üzerinden modüler haberleşmeyi bir araya getirerek üretim hattında yüksek güvenilirlik ve kararlılık sağlar.
 
----
+## Özellikler
 
-## ⚙️ Sistem Mimarisi
+- Gerçek zamanlı ürün tespiti (Siyah / Sarı)
+- Encoder tabanlı hassas mesafe kontrolü ve tetikleme
+- Her ürün için tek seferlik tetikleme garantisi
+- State Machine ile robust ve hataya dayanıklı çalışma mantığı
+- Multi-thread mimari (Kamera + Encoder + Robot Kontrol)
+- Merkezi veritabanı tabanlı iletişim (SQLite)
+- Fairino endüstriyel robot entegrasyonu
+- Profesyonel operatör arayüzü (PyQt6)
+- Endüstriyel dokunmatik ekranlara uygun tasarım
+- Değişen ışık koşullarına dayanıklı görüntü işleme algoritmaları
 
-```
-Kamera → Tespit → SQLite Veritabanı → Robot Kontrol → Robot
-                    ↑
-                 Encoder
-```
+## Sistem Mimarisi
 
-* **Camera Thread** → gerçek zamanlı ürün tespiti
-* **Encoder Thread** → konveyör hareket takibi
-* **SQLite** → sistemin merkezi kontrol katmanı
-* **Robot Control** → veritabanını okuyarak IO tetikler
-* **PyQt6 Arayüz** → operatör kontrol paneli
+```mermaid
+graph TD
+    A[Kamera] --> B[Camera Thread<br/>OpenCV Tespit]
+    C[Encoder] --> D[Encoder Thread<br/>WebSocket]
+    B & D --> E[SQLite Veritabanı]
+    E --> F[Robot Control Module]
+    F --> G[Fairino Robot]
+    H[PyQt6 Arayüz] <--> E
+    Ana Bileşenler
 
----
 
-## 🚀 Temel Özellikler
 
-* 🎯 Gerçek zamanlı nesne tespiti (OpenCV)
-* 📏 Encoder tabanlı mesafe kontrolü
-* 🔁 Multi-thread (çok iş parçacıklı yapı)
-* 🧠 State machine (durum makinesi) ile kontrol
-* 🗄️ Veritabanı (SQLite) üzerinden sistem yönetimi
-* 🤖 Endüstriyel robot entegrasyonu (Fairino)
-* 🖥️ Operatör arayüzü (PyQt6)
 
----
 
-## 🧠 Çalışma Mantığı
 
-Sistem, hatalı tetiklemeleri önlemek için bir **durum makinesi (state machine)** kullanır:
 
-* `WAIT_PRODUCT` → ürün beklenir
-* `WAIT_DISTANCE` → belirli mesafe beklenir
 
-✔ Her ürün için yalnızca 1 tetikleme
-✔ Mesafe bazlı yeniden aktif olma
-✔ Sistem yalnızca hazır (armed) durumdayken çalışır
 
----
 
-## 📷 Görüntü İşleme
 
-* ROI (Region of Interest) kullanımı
 
-* **Siyah tespit:**
 
-  * Grayscale
-  * Gaussian blur
-  * Threshold + morfolojik işlemler
 
-* **Sarı tespit:**
 
-  * HSV renk filtreleme
 
-Bu yapı, farklı ışık koşullarında stabil çalışacak şekilde tasarlanmıştır.
 
----
 
-## 📏 Encoder Entegrasyonu
 
-* WebSocket üzerinden veri alınır
 
-* Takip edilen veriler:
 
-  * Konum (encoder)
-  * Hız
 
-* Özellikler:
 
-  * Reset durumlarını algılama
-  * Sürekli veri güncelleme
 
----
 
-## 🗄️ Veritabanı Yapısı
 
-SQLite, sistemin merkezi haberleşme katmanı olarak kullanılmıştır.
 
-### Tablolar:
 
-* `io_panel`
 
-  * DO / AO / DI kontrolü
-* `system_state`
 
-  * Ürün bilgisi
-  * Hız bilgisi
 
-### Avantajlar:
 
-* Modüler yapı
-* Kolay hata ayıklama
-* Ölçeklenebilir sistem
-* Bileşenler arası bağımsızlık
 
----
+ModülGörevcamera_thread.pyGerçek zamanlı görüntü işleme ve ürün tespitiencoder.pyEncoder verisi takibi ve mesafe hesaplamasystem_db.pyMerkezi veritabanı yönetimirobot_control.pyRobot IO tetikleme ve program seçimiprogram_control.pyÜrün tipine göre robot programı yönetimiui.py + ui_components.pyOperatör kontrol arayüzü
+Çalışma Mantığı
+Sistem, hatalı tetiklemeleri önlemek için State Machine kullanır:
 
-## 🤖 Robot Kontrol
+WAIT_PRODUCT — Ürün kamerada beklenir
+WAIT_DISTANCE — Belirli encoder mesafesi tamamlanana kadar beklenir
+TRIGGER — Robot tetiklenir ve sistem yeniden silahlandırılır
 
-* Robot doğrudan değil, veritabanı üzerinden kontrol edilir
-* DO sinyalleri DB üzerinden tetiklenir
-* Ürüne göre program seçimi yapılır:
+Güvenlik ve Kararlılık Özellikleri:
 
-| Ürün Kodu | Robot Programı |
-| --------- | -------------- |
-| 11644     | siyah.lua      |
-| 73101     | yellow.lua     |
+Her ürün için yalnızca bir kez tetikleme
+Encoder reset durumlarının algılanması
+Sistem yalnızca "Armed" durumdayken çalışır
+Mesafe bazlı otomatik yeniden aktifleşme
 
----
+Görüntü İşleme
 
-## 🖥️ Kullanıcı Arayüzü
+ROI (Region of Interest) tanımlı çalışma alanı
+Siyah ürün tespiti: Grayscale + Gaussian Blur + Threshold + Morfolojik işlemler
+Sarı ürün tespiti: HSV renk uzayı filtreleme
+Farklı aydınlatma koşullarına karşı optimize edilmiş stabil algoritmalar
 
-PyQt6 ile geliştirilmiştir:
+Veritabanı Yapısı
+SQLite, tüm bileşenler arası haberleşmenin merkezi katmanı olarak kullanılmaktadır.
+Ana Tablolar:
 
-* Ürün seçimi
-* Hız girişi (numpad)
-* DO / AO kontrol paneli
-* DI izleme
+io_panel → Digital & Analog I/O kontrolü
+system_state → Ürün tipi, hız, sistem durumu ve konfigürasyon
 
-Endüstriyel dokunmatik ekranlara uygun olarak tasarlanmıştır.
+Avantajlar:
 
----
+Modüler ve gevşek bağlı mimari
+Kolay izlenebilirlik ve hata ayıklama
+Yüksek ölçeklenebilirlik
 
-## 🛠️ Kullanılan Teknolojiler
+Robot Entegrasyonu
 
-* Python
-* OpenCV
-* SQLite
-* PyQt6
-* WebSocket
-* Fairino Robot API
+Fairino robot ile tam entegrasyon
+Doğrudan robot API çağrısı yerine veritabanı üzerinden IO kontrolü
+Ürün tipine göre otomatik robot programı seçimi:
 
----
 
-## ▶️ Çalıştırma
 
-```
-python main.py
-```
 
----
 
-## 📂 Proje Yapısı
 
-* main.py → sistem başlangıcı
-* camera_thread.py → görüntü işleme
-* encoder.py → encoder takibi
-* robot_control.py → robot IO kontrolü
-* program_control.py → robot program yönetimi
-* system_db.py → veritabanı yönetimi
-* ui.py → arayüz
-* ui_components.py → UI bileşenleri
 
----
 
-## 🎯 Projenin Önemi
 
-Bu proje:
 
-* Gerçek bir üretim hattı senaryosunu ele alır
-* Görüntü işleme + hareket kontrolü + robot entegrasyonunu birleştirir
-* Sahada kullanılabilir, kararlı bir sistem mimarisi sunar
 
-Simülasyon değil, **gerçek endüstriyel uygulama** odaklıdır.
+
+
+
+
+
+
+
+
+
+
+Ürün KoduRenkRobot Programı11644Siyahsiyah.lua73101Sarıyellow.lua
+Kullanıcı Arayüzü
+PyQt6 ile geliştirilen modern ve kullanıcı dostu arayüz şunları içermektedir:
+
+Ürün tipi seçimi
+Konveyör hız girişi (numpad)
+Digital / Analog Output kontrol paneli
+Digital Input izleme
+Sistem durumu ve alarm gösterimi
+
+Kullanılan Teknolojiler
+
+Python 3
+OpenCV
+PyQt6
+SQLite3
+WebSocket
+Fairino Robot API
+Threading & State Machine
+
+Kurulum ve Çalıştırma
+Gereksinimler
+Bashpip install opencv-python pyqt6 websockets
+Çalıştırma
+Bashpython main.py
+Proje Dosya Yapısı
+textEndustriyel-Robot-Goru-Sistemi/
+├── main.py
+├── camera_thread.py
+├── encoder.py
+├── robot_control.py
+├── program_control.py
+├── system_db.py
+├── ui.py
+├── ui_components.py
+├── config/
+├── logs/
+└── assets/
+Projenin Amacı
+Bu proje, görüntü işleme, hareket kontrolü ve endüstriyel robot entegrasyonunun gerçek bir üretim hattı senaryosunda nasıl başarılı bir şekilde birleştirilebileceğini göstermektedir.
+Sahada kullanılabilir, kararlı ve ölçeklenebilir bir sistem mimarisi sunarak endüstriyel otomasyon projelerine örnek teşkil etmektedir.
