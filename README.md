@@ -25,58 +25,102 @@ Sistem, OpenCV tabanlı görüntü işleme, multi-thread mimari, state machine k
 
 ## Sistem Mimarisi
 
-```mermaid id="mermaid01"
-graph TD
-    A[Kamera] --> B[Camera Thread - OpenCV Tespit]
-    C[Encoder] --> D[Encoder Thread - WebSocket]
-    B --> E[SQLite Veritabanı]
-    D --> E
-    E --> F[Robot Control Module]
-    F --> G[Fairino Robot]
-    H[PyQt6 Arayuz] --> E
-    E --> H
-    camera_thread.py         → Gerçek zamanlı görüntü işleme ve ürün tespiti
-encoder.py               → Encoder verisi takibi ve mesafe hesaplama
-system_db.py             → Merkezi veritabanı yönetimi
-robot_control.py         → Robot IO tetikleme ve kontrol
-program_control.py       → Ürün tipine göre robot programı yönetimi
-ui.py + ui_components.py → Operatör kontrol arayüzü
-WAIT_PRODUCT  → Ürün kamerada beklenir
-WAIT_DISTANCE → Belirli encoder mesafesi tamamlanana kadar beklenir
-TRIGGER       → Robot tetiklenir ve sistem yeniden silahlandırılır
-- Her ürün için yalnızca bir kez tetikleme
-- Encoder reset durumlarının algılanması
-- Sistem yalnızca "Armed" durumdayken çalışır
-- Mesafe bazlı otomatik yeniden aktifleşme
-- ROI (Region of Interest) tanımlı çalışma alanı
-- Siyah ürün: Grayscale + Gaussian Blur + Threshold + Morphology
-- Sarı ürün: HSV renk filtreleme
-- Değişken ışık koşullarına dayanıklı yapı
-Ana Tablolar:
-- io_panel     → Digital & Analog I/O kontrolü
-- system_state → Ürün tipi, hız ve sistem durumu
+Kamera ve encoder verileri ayrı thread’lerde işlenerek merkezi SQLite veritabanına aktarılır.  
+Robot kontrol modülü bu verileri okuyarak uygun zamanda tetikleme gerçekleştirir.  
+PyQt6 arayüzü ise sistemin kontrolünü ve izlenmesini sağlar.
 
-Avantajlar:
-- Modüler yapı
-- Kolay debug
-- Yüksek ölçeklenebilirlik
-- Fairino robot entegrasyonu
-- DB üzerinden IO kontrolü
-- Ürün tipine göre otomatik program seçimi
-- Ürün seçimi
-- Hız girişi (numpad)
-- DO / AO kontrol paneli
-- DI izleme
-- Sistem durumu ve alarm ekranı
-Python 3
-OpenCV
-PyQt6
-SQLite3
-WebSocket
-Fairino Robot API
-Threading & State Machine
+---
+
+## Ana Bileşenler
+
+- camera_thread.py → Gerçek zamanlı görüntü işleme ve ürün tespiti  
+- encoder.py → Encoder verisi takibi ve mesafe hesaplama  
+- system_db.py → Merkezi veritabanı yönetimi  
+- robot_control.py → Robot IO tetikleme ve kontrol  
+- program_control.py → Ürün tipine göre robot programı yönetimi  
+- ui.py + ui_components.py → Operatör kontrol arayüzü  
+
+---
+
+## Çalışma Mantığı
+
+- WAIT_PRODUCT → Ürün kamerada beklenir  
+- WAIT_DISTANCE → Belirli encoder mesafesi tamamlanana kadar beklenir  
+- TRIGGER → Robot tetiklenir ve sistem yeniden silahlandırılır  
+
+---
+
+## Güvenlik ve Kararlılık Özellikleri
+
+- Her ürün için yalnızca bir kez tetikleme  
+- Encoder reset durumlarının algılanması  
+- Sistem yalnızca "Armed" durumdayken çalışır  
+- Mesafe bazlı otomatik yeniden aktifleşme  
+
+---
+
+## Görüntü İşleme
+
+- ROI (Region of Interest) tanımlı çalışma alanı  
+- Siyah ürün: Grayscale + Gaussian Blur + Threshold + Morphology  
+- Sarı ürün: HSV renk filtreleme  
+- Değişken ışık koşullarına dayanıklı yapı  
+
+---
+
+## Veritabanı Yapısı
+
+### Ana Tablolar
+
+- io_panel → Digital & Analog I/O kontrolü  
+- system_state → Ürün tipi, hız ve sistem durumu  
+
+### Avantajlar
+
+- Modüler yapı  
+- Kolay debug  
+- Yüksek ölçeklenebilirlik  
+
+---
+
+## Robot Entegrasyonu
+
+- Fairino robot entegrasyonu  
+- Veritabanı üzerinden IO kontrolü  
+- Ürün tipine göre otomatik program seçimi  
+
+---
+
+## Kullanıcı Arayüzü
+
+- Ürün seçimi  
+- Hız girişi (numpad)  
+- DO / AO kontrol paneli  
+- DI izleme  
+- Sistem durumu ve alarm ekranı  
+
+---
+
+## Kullanılan Teknolojiler
+
+- Python 3  
+- OpenCV  
+- PyQt6  
+- SQLite3  
+- WebSocket  
+- Fairino Robot API  
+- Threading & State Machine  
+
+---
+
+## Kurulum
+
+```bash
 pip install opencv-python pyqt6 websockets
+
+Çalıştırma
 python main.py
+Proje Yapısı
 Endustriyel-Robot-Goru-Sistemi/
 ├── main.py
 ├── camera_thread.py
