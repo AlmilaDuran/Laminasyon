@@ -117,10 +117,17 @@ PyQt6 arayüzü ise sistemin kontrolünü ve izlenmesini sağlar.
 
 ```bash
 pip install opencv-python pyqt6 websockets
+```
 
-Çalıştırma
+## Çalıştırma
+
+```bash
 python main.py
-Proje Yapısı
+```
+
+## Proje Yapısı
+
+```text
 Endustriyel-Robot-Goru-Sistemi/
 ├── main.py
 ├── camera_thread.py
@@ -133,7 +140,9 @@ Endustriyel-Robot-Goru-Sistemi/
 ├── config/
 ├── logs/
 └── assets/
-Projenin Amacı
+```
+
+## Projenin Amacı
 
 Bu proje, görüntü işleme, hareket kontrolü ve endüstriyel robot entegrasyonunun gerçek bir üretim hattında nasıl uygulanabileceğini göstermektedir.
 
